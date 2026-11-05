@@ -21,6 +21,7 @@ class WCEP_Shipping {
 
     public static function init() {
         add_action('woocommerce_checkout_update_order_review', [__CLASS__, 'guardar_metodo_en_sesion']);
+        add_filter('woocommerce_cart_ready_to_calc_shipping', [__CLASS__, 'no_calcular_en_carrito']);
         add_filter('woocommerce_cart_shipping_packages', [__CLASS__, 'marcar_paquetes']);
         add_filter('woocommerce_package_rates', [__CLASS__, 'filtrar_tarifas'], 10, 2);
         add_filter('woocommerce_cart_shipping_method_full_label', [__CLASS__, 'etiqueta_linea_envio'], 10, 2);
@@ -40,6 +41,17 @@ class WCEP_Shipping {
                 sanitize_text_field($campos_formulario['wcep_metodo_envio'])
             );
         }
+    }
+
+    // El método de envío se elige recién en el checkout, con las tarjetas del plugin. En el carrito
+    // todavía no hay tarjeta (o queda la de una visita anterior en la sesión), así que WooCommerce
+    // sumaba al total la tarifa de la zona ("Tasa mínima BECO: Ref.5,00") o el monto fijo de Zoom:
+    // el cliente veía $5 de más que después desaparecían al elegir Pickup en el checkout.
+    //
+    // En el carrito no se calcula envío: el total queda solo con los productos y el envío se
+    // suma en el checkout, cuando ya se sabe qué método eligió.
+    public static function no_calcular_en_carrito($mostrar) {
+        return is_cart() ? false : $mostrar;
     }
 
     // Método elegido en esta petición: primero el POST del checkout, después la sesión.
