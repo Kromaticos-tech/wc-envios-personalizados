@@ -236,6 +236,12 @@ class WCEP_Shipping {
     // Con qué regla se cerró el pedido. Importa sobre todo cuando es "whatsapp": ese pedido salió
     // con envío en 0 y alguien tiene que llamar al cliente para cuadrar el flete.
     public static function guardar_nivel_tarifa($pedido) {
+        // Solo productos digitales: no hubo envío. Sin el corte, un método que quedó en la sesión
+        // de una visita anterior podía marcar el pedido como "whatsapp" y pedir una llamada inútil.
+        if (!WCEP_Checkout::carrito_necesita_envio()) {
+            return;
+        }
+
         $termino = self::termino_actual();
 
         if (!$termino || get_term_meta($termino->term_id, 'aplica_tarifas_producto', true) !== '1') {

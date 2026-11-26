@@ -37,7 +37,7 @@ class WCEP_Datos_Entrega {
 
     public static function init() {
         // Sin esto WooCommerce ignora los shipping_* y copia la dirección de facturación.
-        add_filter('woocommerce_ship_to_different_address_checked', '__return_true');
+        add_filter('woocommerce_ship_to_different_address_checked', [__CLASS__, 'marcar_envio_separado']);
         add_action('woocommerce_checkout_process', [__CLASS__, 'forzar_envio_separado'], 1);
 
         add_filter('woocommerce_checkout_fields', [__CLASS__, 'configurar_campos'], 20);
@@ -70,6 +70,11 @@ class WCEP_Datos_Entrega {
             return;
         }
 
+        // Solo productos digitales: no hay datos de entrega que pedir.
+        if (!WCEP_Checkout::carrito_necesita_envio()) {
+            return;
+        }
+
         // Si la plantilla ya los pintó, no se duplican.
         if (self::$campos_ya_renderizados) {
             return;
@@ -99,7 +104,17 @@ class WCEP_Datos_Entrega {
     // Tiene que marcarse en $_POST ANTES de get_posted_data(); el filtro woocommerce_checkout_posted_data
     // llega tarde porque corre cuando la copia desde facturación ya se hizo.
     public static function forzar_envio_separado() {
+        // Con solo productos digitales no hay dirección de envío que separar.
+        if (!WCEP_Checkout::carrito_necesita_envio()) {
+            return;
+        }
+
         $_POST['ship_to_different_address'] = 1;
+    }
+
+    // Misma regla al pintar la página: la casilla se marca solo si hay algo que enviar.
+    public static function marcar_envio_separado($marcada) {
+        return WCEP_Checkout::carrito_necesita_envio() ? true : $marcada;
     }
 
     // El método elegido en esta petición. Se prefiere el POST (más fresco durante la validación)
@@ -163,10 +178,16 @@ class WCEP_Datos_Entrega {
         // cambiar de tarjeta. Si se pintaran según el método inicial, con Pickup activo saldrían como
         // "(opcional)" y seguirían diciéndolo tras elegir Delivery.
         // La condición real se aplica al validar, que es cuando el POST ya trae el método elegido.
+        //
+        // Si el carrito es solo de productos digitales, nunca son obligatorios: no hay nada que entregar.
         $es_envio_del_formulario = isset($_POST['wcep_metodo_envio']);
-        $pide_direccion          = $es_envio_del_formulario
-            ? self::metodo_pide_direccion(self::metodo_actual())
-            : true;
+        if (!WCEP_Checkout::carrito_necesita_envio()) {
+            $pide_direccion = false;
+        } else {
+            $pide_direccion = $es_envio_del_formulario
+                ? self::metodo_pide_direccion(self::metodo_actual())
+                : true;
+        }
 
         // shipping_phone existe desde WooCommerce 8.0. En versiones anteriores se define aquí.
         if (!isset($campos['shipping']['shipping_phone'])) {
@@ -222,6 +243,12 @@ class WCEP_Datos_Entrega {
         $metodo_slug = self::metodo_actual();
 
         self::completar_ciudad_facturacion($pedido);
+
+        // Solo productos digitales: el pedido no lleva dirección de envío. Sin este corte se le
+        // heredaban país, estado y ciudad de facturación y quedaba una dirección de envío a medias.
+        if (!WCEP_Checkout::carrito_necesita_envio()) {
+            return;
+        }
 
         if (self::metodo_pide_direccion($metodo_slug)) {
             self::heredar_partes_faltantes($pedido, true);

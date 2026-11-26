@@ -35,6 +35,21 @@ class WCEP_Checkout {
         add_action('woocommerce_email_order_meta', [__CLASS__, 'mostrar_en_email'], 10, 3);
     }
 
+    // ¿Hay algo en el carrito que viaje? Una gift card o una entrada (productos virtuales) no se
+    // retiran ni se entregan: si el carrito es solo eso, el plugin no pinta el selector ni exige
+    // método, sede, franja o dirección. Antes los exigía igual y el cliente no podía comprar una
+    // gift card sin inventarse una dirección de envío.
+    //
+    // Un carrito mixto (gift card + producto físico) sí necesita envío y sigue igual que siempre.
+    // Fuera del frontend no hay carrito; ahí se responde que sí para no relajar nada por accidente.
+    public static function carrito_necesita_envio() {
+        if (!function_exists('WC') || !WC()->cart) {
+            return true;
+        }
+
+        return WC()->cart->needs_shipping();
+    }
+
     // "Retiro" cuando hay sede de por medio, "Entrega" cuando el pedido va al domicilio.
     private static function etiqueta_compromiso($pedido) {
         return $pedido->get_meta('_wcep_sede_id')
@@ -198,6 +213,12 @@ class WCEP_Checkout {
             return;
         }
 
+        // Carrito solo con productos digitales: sin el JS no aparecen las tarjetas de envío ni el
+        // bloque "Datos de entrega".
+        if (!self::carrito_necesita_envio()) {
+            return;
+        }
+
         wp_enqueue_style('wcep-checkout', WCEP_URL . 'assets/css/checkout.css', [], WCEP_VERSION);
 
         wp_enqueue_script('wcep-checkout', WCEP_URL . 'assets/js/checkout.js', ['jquery'], WCEP_VERSION, true);
@@ -251,6 +272,10 @@ class WCEP_Checkout {
     // Corre antes de crear el pedido: si algo falta o es inválido, WooCommerce muestra el error
     // y no deja completar la compra.
     public static function validar_seleccion() {
+        if (!self::carrito_necesita_envio()) {
+            return; // Solo productos digitales: no hay envío que elegir.
+        }
+
         $metodo_slug = isset($_POST['wcep_metodo_envio']) ? sanitize_text_field(wp_unslash($_POST['wcep_metodo_envio'])) : '';
 
         if (!$metodo_slug) {
@@ -311,6 +336,10 @@ class WCEP_Checkout {
     }
 
     public static function guardar_seleccion($pedido) {
+        if (!self::carrito_necesita_envio()) {
+            return;
+        }
+
         $metodo_slug = isset($_POST['wcep_metodo_envio']) ? sanitize_text_field(wp_unslash($_POST['wcep_metodo_envio'])) : '';
 
         if (!$metodo_slug) {
