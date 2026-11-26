@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WC Envíos Personalizados
  * Description: Selector de método de envío en tarjetas (Pickup / Delivery / Zoom) para el checkout de WooCommerce, usando el CPT "tiendas" como fuente de sedes.
- * Version: 1.17.4
+ * Version: 1.17.7
  * Author: Kromaticos
  * Author URI: https://kromaticos.com
  * Text Domain: wc-envios-personalizados
@@ -13,7 +13,7 @@ if (!defined('ABSPATH')) exit;
 
 define('WCEP_PATH', plugin_dir_path(__FILE__));
 define('WCEP_URL', plugin_dir_url(__FILE__));
-define('WCEP_VERSION', '1.17.4');
+define('WCEP_VERSION', '1.17.7');
 
 require_once WCEP_PATH . 'includes/class-activator.php';
 require_once WCEP_PATH . 'includes/class-deactivator.php';
@@ -42,6 +42,8 @@ function wcep_bootstrap() {
     require_once WCEP_PATH . 'includes/class-shipping.php';
     require_once WCEP_PATH . 'includes/class-pedido-listo.php';
     require_once WCEP_PATH . 'includes/class-diagnostico.php';
+    require_once WCEP_PATH . 'includes/class-pedido-recibido.php';
+    require_once WCEP_PATH . 'includes/class-diagnostico-url.php'; // temporal, 1.17.7
 
     WCEP_Sede_CPT::init();
     WCEP_Taxonomy::init();
@@ -55,6 +57,7 @@ function wcep_bootstrap() {
     WCEP_Shipping::init();
     WCEP_Pedido_Listo::init();
     WCEP_Diagnostico::init();
+    WCEP_Pedido_Recibido::init();
 
     // El flush de rewrite rules solo tiene sentido una vez que todos los post types y taxonomías
     // están registrados, es decir después de "init". En "plugins_loaded" sería prematuro.
