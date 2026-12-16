@@ -125,6 +125,22 @@ jQuery(function ($) {
         );
     });
 
+    // En el celular no hay hover, y Safari de iPhone ni siquiera le da foco a un botón al tocarlo:
+    // el globo se abre y se cierra con el toque, y se cierra al tocar en cualquier otro lado.
+    $contenedorTarjetas.on('click', '.wcep-card-advertencia', function () {
+        const $boton   = $(this);
+        const abrirlo  = !$boton.hasClass('wcep-abierta');
+
+        $contenedorTarjetas.find('.wcep-card-advertencia').removeClass('wcep-abierta');
+        $boton.toggleClass('wcep-abierta', abrirlo);
+    });
+
+    $(document).on('click touchstart', function (evento) {
+        if (!$(evento.target).closest('.wcep-card-advertencia').length) {
+            $contenedorTarjetas.find('.wcep-card-advertencia').removeClass('wcep-abierta');
+        }
+    });
+
     // Cada método trae dos imágenes (gris y azul). Se intercambia el src en vez de recolorear por CSS,
     // que con <img> no es posible.
     function pintarIconos(slugActivo) {

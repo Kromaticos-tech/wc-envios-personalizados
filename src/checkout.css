@@ -167,8 +167,11 @@
     border-bottom-color: #1f2937;
 }
 
+/* :focus-visible y no :focus: con el mouse, el clic deja el foco puesto y el globo no se cerraría
+   al volver a hacer clic. El toque del celular lo maneja la clase wcep-abierta (checkout.js). */
 .wcep-card-advertencia:hover .wcep-card-advertencia-texto,
-.wcep-card-advertencia:focus .wcep-card-advertencia-texto {
+.wcep-card-advertencia:focus-visible .wcep-card-advertencia-texto,
+.wcep-card-advertencia.wcep-abierta .wcep-card-advertencia-texto {
     opacity: 1;
     visibility: visible;
     transform: translateY(0);
