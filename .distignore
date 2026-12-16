@@ -10,3 +10,4 @@ package-lock.json
 tailwind.config.js
 README.md
 bin
+.github

@@ -2,24 +2,30 @@
 /**
  * Plugin Name: WC Envíos Personalizados
  * Description: Selector de método de envío en tarjetas (Pickup / Delivery / Zoom) para el checkout de WooCommerce, usando el CPT "tiendas" como fuente de sedes.
- * Version: 1.17.7
+ * Version: 1.18.0
  * Author: Kromaticos
  * Author URI: https://kromaticos.com
  * Text Domain: wc-envios-personalizados
  * Requires Plugins: woocommerce
+ * Update URI: https://github.com/Kromaticos-tech/wc-envios-personalizados
  */
 
 if (!defined('ABSPATH')) exit;
 
 define('WCEP_PATH', plugin_dir_path(__FILE__));
 define('WCEP_URL', plugin_dir_url(__FILE__));
-define('WCEP_VERSION', '1.17.7');
+define('WCEP_VERSION', '1.18.0');
 
 require_once WCEP_PATH . 'includes/class-activator.php';
 require_once WCEP_PATH . 'includes/class-deactivator.php';
 
 register_activation_hook(__FILE__, ['WCEP_Activator', 'activate']);
 register_deactivation_hook(__FILE__, ['WCEP_Deactivator', 'deactivate']);
+
+// Fuera de wcep_bootstrap() a propósito: las actualizaciones tienen que llegar aunque WooCommerce
+// esté desactivado, que es justo cuando el resto del plugin no arranca.
+require_once WCEP_PATH . 'includes/class-actualizador.php';
+WCEP_Actualizador::init();
 
 add_action('plugins_loaded', 'wcep_bootstrap');
 

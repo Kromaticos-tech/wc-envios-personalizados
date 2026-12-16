@@ -222,6 +222,30 @@ instalado lo necesita.
 
 `src/`, `node_modules/` y la configuración de build no van en el ZIP de distribución (ver `.distignore`).
 
+### Publicar una versión (actualización automática)
+
+Desde la 1.18.0 los sitios se actualizan desde GitHub, sin subir el ZIP a mano:
+
+1. Sube el número en **los dos lugares** de `wc-envios-personalizados.php`: la cabecera
+   `Version:` y `define('WCEP_VERSION', ...)`.
+2. Haz commit y push a `main`. El mensaje del commit pasa a ser la nota de la versión.
+3. La acción **Publicar versión** (`.github/workflows/publicar-version.yml`) compila el CSS, arma el
+   ZIP con `bin/empaquetar.py` y publica el Release `vX.Y.Z` con `wc-envios-personalizados.zip`
+   adjunto. Si las dos versiones no coinciden, falla y no publica nada.
+4. En el WordPress aparece "Hay una nueva versión disponible" en **Plugins** → **Actualizar ahora**.
+   WordPress revisa cada 12 horas y el plugin guarda la respuesta de GitHub 6 horas; para verlo
+   al momento, entra en **Escritorio → Actualizaciones → Buscar de nuevo**.
+
+Un push que no cambia el número no publica nada. La acción también se puede lanzar a mano desde
+la pestaña Actions de GitHub (Run workflow).
+
+Cómo funciona del lado de WordPress: la cabecera `Update URI` hace que WordPress no busque el
+plugin en wordpress.org y le pregunte a `WCEP_Actualizador` (`includes/class-actualizador.php`),
+que lee el último Release del repositorio. El repositorio tiene que seguir siendo público; si pasa
+a privado, el actualizador necesitaría un token.
+
+La 1.18.0 hay que subirla a mano una única vez (la primera versión que trae el actualizador).
+
 ### Empaquetado
 
 ```bash

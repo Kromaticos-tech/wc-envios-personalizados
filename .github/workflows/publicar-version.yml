@@ -1,0 +1,72 @@
+# Publica un Release de GitHub con el ZIP del plugin cada vez que llega a main una versión nueva.
+#
+# Flujo: se sube el número en la cabecera "Version:" y en WCEP_VERSION de
+# wc-envios-personalizados.php, se hace push a main y listo. Esta acción arma el ZIP con
+# bin/empaquetar.py y lo adjunta al Release "vX.Y.Z". Los sitios con el plugin instalado lo ven
+# en Plugins → "Actualizar ahora" (WCEP_Actualizador consulta el último Release).
+#
+# Si la versión ya tiene Release (un push que no subió el número), no hace nada.
+
+name: Publicar versión
+
+on:
+  push:
+    branches: [main]
+    paths: [wc-envios-personalizados.php]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-version
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Leer la versión
+        id: version
+        run: |
+          cabecera=$(grep -m1 -oP '^\s*\*\s*Version:\s*\K\S+' wc-envios-personalizados.php)
+          constante=$(grep -m1 -oP "define\('WCEP_VERSION',\s*'\K[^']+" wc-envios-personalizados.php)
+
+          if [ -z "$cabecera" ] || [ "$cabecera" != "$constante" ]; then
+            echo "::error::La cabecera dice Version: '$cabecera' y WCEP_VERSION dice '$constante'. Tienen que coincidir."
+            exit 1
+          fi
+
+          echo "version=$cabecera" >> "$GITHUB_OUTPUT"
+
+          if gh release view "v$cabecera" > /dev/null 2>&1; then
+            echo "La versión $cabecera ya está publicada; no hay nada que hacer."
+            echo "existe=1" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.version.outputs.existe != '1'
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Compilar el CSS y armar el ZIP
+        if: steps.version.outputs.existe != '1'
+        run: |
+          npm ci
+          npm run build
+          python3 bin/empaquetar.py "$RUNNER_TEMP"
+
+      - name: Publicar el Release
+        if: steps.version.outputs.existe != '1'
+        run: |
+          version="${{ steps.version.outputs.version }}"
+          git log -1 --pretty=%B > "$RUNNER_TEMP/notas.md"
+          gh release create "v$version" "$RUNNER_TEMP/wc-envios-personalizados.zip" \
+            --title "$version" \
+            --notes-file "$RUNNER_TEMP/notas.md" \
+            --target "$GITHUB_SHA"

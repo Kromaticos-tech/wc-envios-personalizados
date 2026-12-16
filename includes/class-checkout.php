@@ -155,6 +155,7 @@ class WCEP_Checkout {
             'slug'                   => $slug,
             'nombre'                 => $termino->name,
             'descripcion'            => $valores['descripcion'],
+            'advertencia'            => $valores['advertencia'],
             'icono'                  => $valores['icono'] ?: self::url_empaquetada($slug),
             'iconoActivo'            => $valores['icono_activo'] ?: self::url_empaquetada($slug . '-activo'),
             'ilustracion'            => $valores['ilustracion'] ?: self::url_empaquetada('ilustracion-' . $slug),

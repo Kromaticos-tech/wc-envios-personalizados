@@ -106,8 +106,18 @@ jQuery(function ($) {
             ? '<span class="wcep-card-descripcion">' + escaparHtml(metodo.descripcion) + '</span>'
             : '';
 
+        // Ícono (!) en la esquina con un tooltip. Es un <button> para que el tooltip también se abra
+        // con el teclado y con un toque en el celular (al recibir foco), donde no existe el hover.
+        const advertencia = metodo.advertencia
+            ? '<button type="button" class="wcep-card-advertencia" aria-label="' + escaparHtml(metodo.advertencia) + '">' +
+                  '<span class="wcep-card-advertencia-icono" aria-hidden="true">!</span>' +
+                  '<span class="wcep-card-advertencia-texto" role="tooltip">' + escaparHtml(metodo.advertencia) + '</span>' +
+              '</button>'
+            : '';
+
         $contenedorTarjetas.append(
             '<div class="' + CLASES_TARJETA + '" data-slug="' + escaparHtml(metodo.slug) + '">' +
+                advertencia +
                 '<img src="' + escaparHtml(metodo.icono) + '" alt="" class="wcep-card-icono">' +
                 '<strong class="wcep-card-nombre">' + escaparHtml(metodo.nombre) + '</strong>' +
                 descripcion +

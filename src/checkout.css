@@ -54,6 +54,7 @@
    sueltas de Tailwind: el tema pisa `border-style` y `box-shadow`, y las tarjetas inactivas
    quedaban sin borde visible. */
 .wcep-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     justify-content: flex-start;
@@ -94,6 +95,83 @@
     line-height: 1.4 !important;
     font-weight: 400 !important;
     color: #6b7280 !important;
+}
+
+/* --- Advertencia (!) de la tarjeta ---------------------------------------- */
+
+/* Botón redondo en la esquina superior derecha. Se resetean los estilos de botón del tema
+   (Elementor y Woo les ponen fondo, padding y bordes propios). */
+.wcep-card-advertencia {
+    position: absolute !important;
+    top: 0.5rem;
+    right: 0.5rem;
+    z-index: 2;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem !important;
+    height: 1.25rem !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 9999px !important;
+    background: #f59e0b !important;
+    box-shadow: none !important;
+    cursor: help;
+}
+
+.wcep-card-advertencia:focus-visible {
+    outline: 2px solid #005db9;
+    outline-offset: 2px;
+}
+
+.wcep-card-advertencia-icono {
+    font-size: 0.75rem !important;
+    line-height: 1 !important;
+    font-weight: 700 !important;
+    color: #fff !important;
+}
+
+/* Globo bajo el ícono, alineado a su borde derecho para no salirse por la derecha de la pantalla
+   cuando la tarjeta es la última de la fila. */
+.wcep-card-advertencia-texto {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: -0.5rem;
+    width: max-content;
+    max-width: 13rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: #1f2937;
+    font-size: 0.75rem !important;
+    line-height: 1.4 !important;
+    font-weight: 400 !important;
+    color: #fff !important;
+    text-align: left;
+    white-space: normal;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-0.25rem);
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+
+/* Flechita del globo apuntando al ícono. */
+.wcep-card-advertencia-texto::before {
+    content: "";
+    position: absolute;
+    bottom: 100%;
+    right: 0.875rem;
+    border: 0.375rem solid transparent;
+    border-bottom-color: #1f2937;
+}
+
+.wcep-card-advertencia:hover .wcep-card-advertencia-texto,
+.wcep-card-advertencia:focus .wcep-card-advertencia-texto {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
 }
 
 /* --- Selects de ciudad y sede --------------------------------------------- */

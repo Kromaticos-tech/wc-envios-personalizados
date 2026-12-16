@@ -20,7 +20,7 @@ class WCEP_Taxonomy {
     // con un booleano los sitios ya instalados nunca lo recibirían. Al subir esta constante el
     // sembrado se repite una vez, y como solo rellena lo que está vacío, no pisa nada configurado.
     const OPCION_SEMBRADO  = 'wcep_metodos_sembrados';
-    const VERSION_SEMBRADO = '1.16.0';
+    const VERSION_SEMBRADO = '1.18.0';
 
     // Marca de que los métodos de arranque ya se intentaron crear. Igual que con los grupos de
     // horario: si el administrador los borra a propósito, no vuelven a aparecer.
@@ -80,6 +80,9 @@ class WCEP_Taxonomy {
             ],
             'delivery' => [
                 'titulo_franjas'          => __('¿Cuándo quieres recibirlo?', 'wc-envios-personalizados'),
+                // Ícono (!) en la tarjeta con este texto al pasar el mouse (1.18.0). Delivery solo
+                // cubre Caracas y los clientes de las ciudades vecinas lo elegían igual.
+                'advertencia'             => __('No aplica para San Antonio, Guarenas ni Guatire.', 'wc-envios-personalizados'),
                 // Delivery es el único que cobra tarifa de zona, así que es donde tienen sentido las
                 // dos casillas nuevas: mostrar el monto sin el nombre de la tarifa y aplicar las
                 // reglas por SKU.
@@ -283,6 +286,11 @@ class WCEP_Taxonomy {
             <input type="text" name="descripcion" id="descripcion" placeholder="Ej: Retira en nuestra tienda">
         </div>
         <div class="form-field">
+            <label for="advertencia"><?php esc_html_e('Advertencia de la tarjeta', 'wc-envios-personalizados'); ?></label>
+            <input type="text" name="advertencia" id="advertencia" placeholder="<?php esc_attr_e('Ej: No aplica para San Antonio, Guarenas ni Guatire.', 'wc-envios-personalizados'); ?>">
+            <p><?php esc_html_e('Ícono (!) en la tarjeta con este texto al pasar el mouse. Vacío, sin ícono.', 'wc-envios-personalizados'); ?></p>
+        </div>
+        <div class="form-field">
             <label for="orden"><?php esc_html_e('Orden en el checkout', 'wc-envios-personalizados'); ?></label>
             <input type="number" name="orden" id="orden" value="0" step="1">
             <p><?php esc_html_e('Menor número = más a la izquierda. Ej: Pickup 1, Delivery 2, Zoom 3.', 'wc-envios-personalizados'); ?></p>
@@ -322,6 +330,13 @@ class WCEP_Taxonomy {
             <td>
                 <input type="text" name="descripcion" id="descripcion" value="<?php echo esc_attr($valores['descripcion']); ?>" class="regular-text" placeholder="Ej: Retira en nuestra tienda">
                 <p class="description"><?php esc_html_e('Texto gris bajo el nombre del método, dentro de la tarjeta.', 'wc-envios-personalizados'); ?></p>
+            </td>
+        </tr>
+        <tr class="form-field">
+            <th><label for="advertencia"><?php esc_html_e('Advertencia de la tarjeta', 'wc-envios-personalizados'); ?></label></th>
+            <td>
+                <input type="text" name="advertencia" id="advertencia" value="<?php echo esc_attr($valores['advertencia']); ?>" class="large-text" placeholder="<?php esc_attr_e('Ej: No aplica para San Antonio, Guarenas ni Guatire.', 'wc-envios-personalizados'); ?>">
+                <p class="description"><?php esc_html_e('Pone un ícono (!) en la esquina de la tarjeta; este texto aparece al pasar el mouse por encima (o al tocarlo en el celular). Vacío, no se muestra el ícono.', 'wc-envios-personalizados'); ?></p>
             </td>
         </tr>
         <tr class="form-field">
@@ -620,6 +635,7 @@ class WCEP_Taxonomy {
     public static function leer_metas($termino_id) {
         return [
             'descripcion'             => get_term_meta($termino_id, 'descripcion', true),
+            'advertencia'             => get_term_meta($termino_id, 'advertencia', true),
             'orden'                   => (int) get_term_meta($termino_id, 'orden', true),
             'requiere_ciudad'         => get_term_meta($termino_id, 'requiere_ciudad', true),
             'requiere_sede'           => get_term_meta($termino_id, 'requiere_sede', true),
@@ -659,7 +675,7 @@ class WCEP_Taxonomy {
         }
 
         $textos = [
-            'descripcion', 'placeholder_sede', 'aviso_titulo', 'aviso_direccion', 'etiqueta_envio',
+            'descripcion', 'advertencia', 'placeholder_sede', 'aviso_titulo', 'aviso_direccion', 'etiqueta_envio',
             'prefijo_disponibilidad', 'nota_disponibilidad', 'titulo_franjas',
         ];
         foreach ($textos as $campo) {
