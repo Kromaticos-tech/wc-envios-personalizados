@@ -28,7 +28,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Leer la versión
         id: version
@@ -48,10 +48,10 @@ jobs:
             echo "existe=1" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         if: steps.version.outputs.existe != '1'
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: Compilar el CSS y armar el ZIP
