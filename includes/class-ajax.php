@@ -69,14 +69,17 @@ class WCEP_Ajax {
         // se procesa justo al cambiar el día podría devolver dos fechas base distintas.
         $ahora = WCEP_Horarios::ahora();
 
-        $sedes_encontradas = array_map(function ($sede_post) use ($ahora) {
+        $sedes_encontradas = array_map(function ($sede_post) use ($ahora, $metodo_slug) {
             $sede_id = $sede_post->ID;
+            // Fecha de retiro con los días cerrados aplicados, y el aviso si un cierre la movió.
+            $dato    = WCEP_Grupo_Horario::disponibilidad_de_sede($sede_id, $metodo_slug, $ahora);
             return [
                 'id'                     => $sede_id,
                 'nombre'                 => $sede_post->post_title,
                 'direccion'              => get_post_meta($sede_id, 'direccion_completa', true),
                 'horarios'               => get_post_meta($sede_id, 'horarios', true),
-                'disponibilidad'         => WCEP_Grupo_Horario::texto_de_sede($sede_id, $ahora),
+                'disponibilidad'         => $dato ? $dato['texto'] : '',
+                'aviso_cierre'           => $dato ? $dato['aviso'] : '',
                 'ciudad'                 => get_post_meta($sede_id, 'ciudad', true),
                 'mapa'                => get_post_meta($sede_id, 'ubicacion_mapa', true),
                 'costo_envio_texto'   => get_post_meta($sede_id, 'costo_envio_texto', true),

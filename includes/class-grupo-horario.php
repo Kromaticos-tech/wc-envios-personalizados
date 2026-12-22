@@ -22,6 +22,10 @@ class WCEP_Grupo_Horario {
     // aparecer si el administrador los borra a propósito.
     const OPCION_SEMBRADO = 'wcep_grupos_sembrados';
 
+    // Qué hacer cuando la fecha de retiro cae en un día cerrado (ver WCEP_Dias_Cerrados).
+    const AL_CERRAR_DIA    = 'dia';
+    const AL_CERRAR_SEMANA = 'semana';
+
     public static function init() {
         // Prioridad 20, igual que "metodo_envio": para entonces el CPT "tiendas" de JetEngine
         // ya está registrado y la taxonomía se puede enganchar a los dos post types.
@@ -129,8 +133,14 @@ class WCEP_Grupo_Horario {
     // recién creado ya muestra algo coherente sin tocar nada.
     public static function leer_regla($termino_id) {
         $dias_alcanzan = get_term_meta($termino_id, 'dias_alcanzan', true);
+        $al_cerrar     = (string) get_term_meta($termino_id, 'al_cerrar', true);
 
         return [
+            // Qué hacer si la fecha cae en un día cerrado: "dia" = siguiente día abierto (el
+            // predeterminado: lo que pidió la tienda para fin de año, retiro el 26 y el 2);
+            // "semana" = siguiente día objetivo abierto (el viernes siguiente, para el interior si
+            // la logística no cubre otro día).
+            'al_cerrar'     => $al_cerrar === self::AL_CERRAR_SEMANA ? self::AL_CERRAR_SEMANA : self::AL_CERRAR_DIA,
             'tipo'          => (string) get_term_meta($termino_id, 'tipo', true),
             'dias'          => (int) get_term_meta($termino_id, 'dias', true),
             'hora'          => get_term_meta($termino_id, 'hora', true) ?: '15:00',
@@ -160,10 +170,51 @@ class WCEP_Grupo_Horario {
     }
 
     // Texto ya armado para una sede. Un solo lugar donde se junta "qué grupo tiene" con "qué dice".
-    public static function texto_de_sede($sede_id, ?DateTimeImmutable $ahora = null) {
+    // Sin método no se aplican días cerrados (vista previa del admin, por ejemplo).
+    public static function texto_de_sede($sede_id, ?DateTimeImmutable $ahora = null, $metodo_slug = '') {
+        $dato = self::disponibilidad_de_sede($sede_id, $metodo_slug, $ahora);
+
+        return $dato ? $dato['texto'] : '';
+    }
+
+    // Fecha de retiro de una sede con los días cerrados ya aplicados: texto, fecha y, si un cierre
+    // la movió, el aviso para el cliente. null si la sede no tiene grupo o el grupo no muestra nada.
+    //
+    // Es la única fuente para el checkout (lo que ve el cliente) y para el pedido (lo que se le
+    // promete), así que las dos cosas no pueden discrepar.
+    public static function disponibilidad_de_sede($sede_id, $metodo_slug = '', ?DateTimeImmutable $ahora = null) {
         $regla = self::regla_de_sede($sede_id);
 
-        return $regla ? WCEP_Horarios::texto_de_regla($regla, $ahora) : '';
+        if (!$regla) {
+            return null;
+        }
+
+        $ahora = $ahora ?: WCEP_Horarios::ahora();
+        $fecha = WCEP_Horarios::fecha_de_regla($regla, $ahora);
+
+        if (!$fecha) {
+            return null;
+        }
+
+        $aviso = '';
+
+        if ($metodo_slug !== '' && class_exists('WCEP_Dias_Cerrados')) {
+            $paso    = ($regla['tipo'] === WCEP_Horarios::TIPO_DIA_SEMANA && $regla['al_cerrar'] === self::AL_CERRAR_SEMANA) ? 7 : 1;
+            $corrida = WCEP_Dias_Cerrados::correr($fecha, $metodo_slug, $sede_id, $paso);
+            $fecha   = $corrida['fecha'];
+
+            if ($corrida['cierre']) {
+                $aviso = WCEP_Dias_Cerrados::aviso($corrida['cierre'], $fecha, $ahora);
+            }
+        }
+
+        $texto = WCEP_Horarios::texto_con_fecha($regla, $fecha, $ahora);
+
+        if ($texto === '') {
+            return null;
+        }
+
+        return ['texto' => $texto, 'fecha' => $fecha, 'aviso' => $aviso];
     }
 
     public static function grupos() {
@@ -239,6 +290,13 @@ class WCEP_Grupo_Horario {
             __('Marcado, {fecha} dice "mañana" cuando corresponde. Sin marcar dice siempre la fecha escrita ("Viernes 4 de Septiembre").', 'wc-envios-personalizados')
         );
 
+        self::campo(
+            $contexto,
+            __('Si la fecha cae en un día cerrado', 'wc-envios-personalizados'),
+            self::control_al_cerrar($regla['al_cerrar']),
+            __('Los días cerrados se cargan en Sedes de envío → Días cerrados. "Día de la semana" solo tiene efecto con "Próximo día de la semana".', 'wc-envios-personalizados')
+        );
+
         // Vista previa: la forma más rápida de confirmar que la regla quedó bien es ver qué diría
         // el checkout ahora mismo, sin abrir el checkout.
         if ($contexto === 'editar') {
@@ -289,6 +347,20 @@ class WCEP_Grupo_Horario {
         return $html . '</select>';
     }
 
+    private static function control_al_cerrar($actual) {
+        $opciones = [
+            self::AL_CERRAR_DIA    => __('Pasar al siguiente día abierto', 'wc-envios-personalizados'),
+            self::AL_CERRAR_SEMANA => __('Pasar al siguiente día de la semana elegido que esté abierto (ej. el viernes siguiente)', 'wc-envios-personalizados'),
+        ];
+
+        $html = '<select name="al_cerrar">';
+        foreach ($opciones as $valor => $etiqueta) {
+            $html .= '<option value="' . esc_attr($valor) . '" ' . selected($actual, $valor, false) . '>' . esc_html($etiqueta) . '</option>';
+        }
+
+        return $html . '</select>';
+    }
+
     private static function control_dia_objetivo($dia_actual) {
         $html = '<select name="dia_objetivo">';
         foreach (WCEP_Horarios::dias_semana() as $numero => $nombre) {
@@ -329,6 +401,10 @@ class WCEP_Grupo_Horario {
         update_term_meta($termino_id, 'hora', self::sanear_hora($_POST['hora'] ?? ''));
         update_term_meta($termino_id, 'plantilla', sanitize_text_field(wp_unslash($_POST['plantilla'] ?? '')));
         update_term_meta($termino_id, 'relativo', isset($_POST['relativo']) ? '1' : '0');
+
+        update_term_meta($termino_id, 'al_cerrar', sanitize_key($_POST['al_cerrar'] ?? '') === self::AL_CERRAR_SEMANA
+            ? self::AL_CERRAR_SEMANA
+            : self::AL_CERRAR_DIA);
 
         $dia_objetivo = (int) ($_POST['dia_objetivo'] ?? 0);
         update_term_meta($termino_id, 'dia_objetivo', ($dia_objetivo >= 1 && $dia_objetivo <= 7) ? $dia_objetivo : 5);

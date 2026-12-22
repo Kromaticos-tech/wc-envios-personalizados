@@ -480,7 +480,8 @@ jQuery(function ($) {
                 metodo:         metodo,
                 titulo:         sedeElegida.nombre,
                 direccion:      sedeElegida.direccion,
-                disponibilidad: sedeElegida.disponibilidad
+                disponibilidad: sedeElegida.disponibilidad,
+                avisoCierre:    sedeElegida.aviso_cierre
             }));
         }
         if (sedeElegida.costo_envio_mostrar && sedeElegida.costo_envio_texto) {
@@ -507,7 +508,15 @@ jQuery(function ($) {
                 (ilustracion ? '<img src="' + escaparHtml(ilustracion) + '" class="wcep-aviso-ilustracion" alt="">' : '') +
             '</div>' +
             lineaDisponibilidad(datos.metodo, datos.disponibilidad) +
+            avisoCierre(datos.avisoCierre) +
         '</div>';
+    }
+
+    // Aviso de día cerrado (feriado): solo llega cuando un cierre corrió la fecha. Lo arma PHP.
+    function avisoCierre(texto) {
+        return texto
+            ? '<p class="wcep-aviso-nota wcep-aviso-cierre">' + escaparHtml(texto) + '</p>'
+            : '';
     }
 
     // El prefijo es opcional y se concatena al texto del grupo. Se pueden repartir de dos formas:
@@ -565,7 +574,13 @@ jQuery(function ($) {
 
             // Ninguna viene marcada: elegir el horario es una decisión del cliente, y premarcar la
             // primera hace que muchos paguen sin mirarla y después reclamen la entrega a otra hora.
-            $bloque.html(html + notaDisponibilidad(metodo));
+            // Si un día cerrado corrió alguna franja, el aviso va una sola vez debajo de la lista.
+            const avisos = [];
+            franjas.forEach(function (franja) {
+                if (franja.aviso && avisos.indexOf(franja.aviso) === -1) avisos.push(franja.aviso);
+            });
+
+            $bloque.html(html + avisos.map(avisoCierre).join('') + notaDisponibilidad(metodo));
         });
     }
 

@@ -134,6 +134,25 @@ Para cargas masivas: **Sedes de envío → Importar sedes**. El CSV admite las c
 `nombre`, `direccion_completa`, `ciudad` y `telefono`; solo `nombre` es obligatoria.
 Reimportar no duplica, y las sedes ausentes del archivo se reportan (se desactivan solo si se pide).
 
+### 4b. Días cerrados (feriados)
+
+**Sedes de envío → Días cerrados.** Lista de días en que la tienda no abre. Cada cierre lleva una
+fecha o un rango (calendario), los tipos de envío a los que aplica (Pick-up, Delivery…), las sedes
+(todas o algunas) y un mensaje opcional. Se agregan y se eliminan desde la misma pantalla.
+
+- **Pick-up**: si la fecha de retiro cae en un día cerrado, pasa al siguiente día abierto. Cada
+  grupo de horario elige en **"Si la fecha cae en un día cerrado"** entre el siguiente día abierto
+  (predeterminado) o el siguiente día de la semana elegido que esté abierto (ej. el viernes siguiente).
+- **Delivery**: las franjas que caen en un día cerrado se corren al siguiente día abierto; si dos
+  quedan iguales se muestra una sola.
+- Zoom y los métodos sin fecha no cambian.
+- Cuando un cierre mueve la fecha, el checkout muestra el aviso (mensaje propio del cierre o el
+  mensaje general, con `{fecha}`), y el pedido guarda la fecha ya corrida.
+- **Probar**: la misma pantalla simula qué vería alguien que compre en una fecha y hora dada.
+
+La 1.19.0 carga una sola vez el 24–25/12/2026 y el 31/12/2026–01/01/2027 (Pick-up y Delivery,
+todas las sedes). Si se borran, no vuelven.
+
 ### 5. Tarifas de delivery por producto
 
 El precio normal del delivery se sigue configurando en **WooCommerce → Ajustes → Envío**, en la zona

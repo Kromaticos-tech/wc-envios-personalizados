@@ -182,14 +182,21 @@ class WCEP_Checkout {
 
     // Franjas de entrega vigentes ahora mismo para un método. Es la única fuente: la usan el
     // endpoint que las pinta y la validación que las comprueba, así que no pueden discrepar.
-    public static function franjas_disponibles($metodo_slug) {
+    //
+    // Las franjas que caen en un día cerrado (WCEP_Dias_Cerrados) se corren al siguiente día abierto.
+    // $ahora solo se pasa desde el simulador del admin; en el checkout es siempre la hora real.
+    public static function franjas_disponibles($metodo_slug, ?DateTimeImmutable $ahora = null) {
         $termino = get_term_by('slug', $metodo_slug, 'metodo_envio');
 
         if (!$termino) {
             return [];
         }
 
-        return WCEP_Horarios::franjas(WCEP_Taxonomy::leer_franjas($termino->term_id));
+        return WCEP_Horarios::franjas(
+            WCEP_Taxonomy::leer_franjas($termino->term_id),
+            $ahora,
+            WCEP_Dias_Cerrados::ajustador_franjas($metodo_slug, $ahora)
+        );
     }
 
     // Punto de montaje vacío: el JS construye el selector dentro. Con constructores de página
@@ -371,7 +378,7 @@ class WCEP_Checkout {
         $compromiso = self::compromiso_de_franja($metodo_slug);
 
         if (!$compromiso) {
-            $compromiso = self::compromiso_de_retiro($sede_id);
+            $compromiso = self::compromiso_de_retiro($sede_id, $metodo_slug);
         }
 
         if (!$compromiso) {
@@ -411,29 +418,23 @@ class WCEP_Checkout {
     // Pickup: se recalcula con la regla del grupo de la sede, igual que lo hizo el checkout al
     // mostrarlo. Se recalcula en vez de recibirlo por POST porque el texto es visible en el
     // navegador y cualquiera podría enviar otra fecha.
-    private static function compromiso_de_retiro($sede_id) {
+    //
+    // Con los días cerrados ya aplicados, igual que en el checkout: si el 25 está cerrado, el
+    // pedido guarda el 26, que es lo que el cliente vio.
+    private static function compromiso_de_retiro($sede_id, $metodo_slug = '') {
         if (!$sede_id) {
             return null;
         }
 
-        $regla = WCEP_Grupo_Horario::regla_de_sede($sede_id);
+        $dato = WCEP_Grupo_Horario::disponibilidad_de_sede($sede_id, $metodo_slug);
 
-        if (!$regla) {
+        if (!$dato) {
             return null;
         }
-
-        $ahora = WCEP_Horarios::ahora();
-        $texto = WCEP_Horarios::texto_de_regla($regla, $ahora);
-
-        if (!$texto) {
-            return null;
-        }
-
-        $fecha = WCEP_Horarios::fecha_de_regla($regla, $ahora);
 
         return [
-            'texto' => $texto,
-            'fecha' => $fecha ? $fecha->format('Y-m-d') : '',
+            'texto' => $dato['texto'],
+            'fecha' => $dato['fecha']->format('Y-m-d'),
         ];
     }
 

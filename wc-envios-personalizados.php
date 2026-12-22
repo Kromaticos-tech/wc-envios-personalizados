@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WC Envíos Personalizados
  * Description: Selector de método de envío en tarjetas (Pickup / Delivery / Zoom) para el checkout de WooCommerce, usando el CPT "tiendas" como fuente de sedes.
- * Version: 1.18.2
+ * Version: 1.19.0
  * Author: Kromaticos
  * Author URI: https://kromaticos.com
  * Text Domain: wc-envios-personalizados
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) exit;
 
 define('WCEP_PATH', plugin_dir_path(__FILE__));
 define('WCEP_URL', plugin_dir_url(__FILE__));
-define('WCEP_VERSION', '1.18.2');
+define('WCEP_VERSION', '1.19.0');
 
 require_once WCEP_PATH . 'includes/class-activator.php';
 require_once WCEP_PATH . 'includes/class-deactivator.php';
@@ -39,6 +39,7 @@ function wcep_bootstrap() {
     require_once WCEP_PATH . 'includes/class-sede-cpt.php';
     require_once WCEP_PATH . 'includes/class-taxonomy.php';
     require_once WCEP_PATH . 'includes/class-grupo-horario.php';
+    require_once WCEP_PATH . 'includes/class-dias-cerrados.php';
     require_once WCEP_PATH . 'includes/class-sede-meta.php';
     require_once WCEP_PATH . 'includes/class-importador.php';
     require_once WCEP_PATH . 'includes/class-ajax.php';
@@ -54,6 +55,7 @@ function wcep_bootstrap() {
     WCEP_Sede_CPT::init();
     WCEP_Taxonomy::init();
     WCEP_Grupo_Horario::init();
+    WCEP_Dias_Cerrados::init();
     WCEP_Sede_Meta::init();
     WCEP_Importador::init();
     WCEP_Ajax::init();

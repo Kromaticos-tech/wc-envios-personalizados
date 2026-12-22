@@ -311,6 +311,16 @@
     color: #6b7280 !important;
 }
 
+/* Día cerrado (feriado) que corrió la fecha: tiene que verse, porque cambia lo que el cliente espera. */
+.wcep-aviso-cierre {
+    margin: 0.5rem 0 0.5rem !important;
+    padding: 0.5rem 0.75rem !important;
+    border-radius: 0.5rem;
+    background-color: #fff7e6;
+    font-size: 0.8125rem !important;
+    color: #92400e !important;
+}
+
 
 /* --- Franjas de entrega --------------------------------------------------- */
 

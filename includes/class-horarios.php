@@ -118,16 +118,31 @@ class WCEP_Horarios {
     // Texto final que ve el cliente, ej. "Retira a partir de mañana a las 3:00 pm".
     // Devuelve '' cuando no hay nada que mostrar, y el checkout simplemente no pinta la línea.
     public static function texto_de_regla(array $regla, ?DateTimeImmutable $ahora = null) {
+        $ahora = $ahora ?: self::ahora();
+
+        return self::texto_con_fecha($regla, self::fecha_de_regla($regla, $ahora), $ahora);
+    }
+
+    // Igual que texto_de_regla(), pero con la fecha ya resuelta desde afuera. Lo usan los días
+    // cerrados: calculan la fecha de la regla, la corren si cae cerrada y piden el texto de la final.
+    public static function texto_con_fecha(array $regla, ?DateTimeImmutable $fecha, ?DateTimeImmutable $ahora = null) {
         $ahora     = $ahora ?: self::ahora();
         $plantilla = trim((string) ($regla['plantilla'] ?? ''));
-        $fecha     = self::fecha_de_regla($regla, $ahora);
 
         if (!$fecha || $plantilla === '') {
             return '';
         }
 
+        $etiqueta = self::etiqueta_fecha($fecha, $ahora, ($regla['relativo'] ?? '') === '1');
+
+        // "a partir de mañana" está bien, pero con fecha escrita es "a partir del Sábado 26…". Pasa
+        // cuando un día cerrado corre la fecha de un grupo que dice "mañana".
+        if (!in_array($etiqueta, [__('hoy', 'wc-envios-personalizados'), __('mañana', 'wc-envios-personalizados')], true)) {
+            $plantilla = preg_replace('/\bde \{fecha\}/u', 'del {fecha}', $plantilla);
+        }
+
         return strtr($plantilla, [
-            '{fecha}' => self::etiqueta_fecha($fecha, $ahora, ($regla['relativo'] ?? '') === '1'),
+            '{fecha}' => $etiqueta,
             '{hora}'  => self::formatear_hora($regla['hora'] ?? ''),
         ]);
     }
@@ -193,12 +208,17 @@ class WCEP_Horarios {
     // De la tabla de franjas configurada en el método, devuelve solo las que aplican a la hora
     // actual. Cada fila declara en qué ventana horaria del día hay que haber hecho el pedido
     // ("desde"/"hasta"), a cuántos días se entrega ("offset") y el rango de entrega.
-    public static function franjas(array $filas, ?DateTimeImmutable $ahora = null) {
+    //
+    // $ajustar (opcional) recibe la fecha de cada franja y devuelve ['fecha' => …, 'aviso' => …]:
+    // así los días cerrados corren una franja que cae cerrada al siguiente día abierto. Si dos
+    // franjas terminan en el mismo día y horario, queda una sola.
+    public static function franjas(array $filas, ?DateTimeImmutable $ahora = null, ?callable $ajustar = null) {
         $ahora = $ahora ?: self::ahora();
         $hoy   = $ahora->setTime(0, 0);
 
         $minutos_ahora = (int) $ahora->format('G') * 60 + (int) $ahora->format('i');
         $disponibles   = [];
+        $corrida       = false;
 
         foreach ($filas as $fila) {
             $desde = self::a_minutos($fila['desde'] ?? '');
@@ -209,14 +229,45 @@ class WCEP_Horarios {
             }
 
             $fecha = $hoy->modify('+' . max(0, (int) ($fila['offset'] ?? 0)) . ' days');
+            $aviso = '';
 
-            $disponibles[] = [
-                'id'       => self::id_franja($fecha, $fila['inicio'] ?? '', $fila['fin'] ?? ''),
+            if ($ajustar) {
+                $ajuste = $ajustar($fecha);
+                if ($ajuste['fecha'] != $fecha) {
+                    $corrida = true;
+                }
+                $fecha = $ajuste['fecha'];
+                $aviso = (string) ($ajuste['aviso'] ?? '');
+            }
+
+            $id = self::id_franja($fecha, $fila['inicio'] ?? '', $fila['fin'] ?? '');
+
+            if (isset($disponibles[$id])) {
+                continue;
+            }
+
+            $franja = [
+                'id'       => $id,
                 'etiqueta' => self::etiqueta_franja($fecha, $ahora, $fila['inicio'] ?? '', $fila['fin'] ?? ''),
             ];
+            if ($aviso !== '') {
+                $franja['aviso'] = $aviso;
+            }
+
+            $disponibles[$id] = $franja + ['_orden' => $fecha->format('Y-m-d') . sprintf('%04d', self::a_minutos($fila['inicio'] ?? ''))];
         }
 
-        return $disponibles;
+        // Solo se reordena si algo se corrió: sin cierres, el orden es exactamente el de la tabla.
+        if ($corrida) {
+            uasort($disponibles, function ($a, $b) {
+                return strcmp($a['_orden'], $b['_orden']);
+            });
+        }
+
+        return array_values(array_map(function ($franja) {
+            unset($franja['_orden']);
+            return $franja;
+        }, $disponibles));
     }
 
     // Identificador estable de una franja. Lleva la fecha adentro a propósito: así, si el cliente
