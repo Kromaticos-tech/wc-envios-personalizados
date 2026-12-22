@@ -145,13 +145,16 @@ fecha o un rango (calendario), los tipos de envío a los que aplica (Pick-up, De
   (predeterminado) o el siguiente día de la semana elegido que esté abierto (ej. el viernes siguiente).
 - **Delivery**: las franjas que caen en un día cerrado se corren al siguiente día abierto; si dos
   quedan iguales se muestra una sola.
+- **Abre a las (opcional)**: para días que abren tarde. Ese día solo se corren las franjas de
+  delivery que empiezan antes de esa hora, y el retiro se promete desde esa hora como mínimo.
 - Zoom y los métodos sin fecha no cambian.
 - Cuando un cierre mueve la fecha, el checkout muestra el aviso (mensaje propio del cierre o el
   mensaje general, con `{fecha}`), y el pedido guarda la fecha ya corrida.
 - **Probar**: la misma pantalla simula qué vería alguien que compre en una fecha y hora dada.
 
 La 1.19.0 carga una sola vez el 24–25/12/2026 y el 31/12/2026–01/01/2027 (Pick-up y Delivery,
-todas las sedes). Si se borran, no vuelven.
+todas las sedes). Si se borran, no vuelven. La 1.19.1 parte el segundo: 31/12 cerrado todo el día y
+01/01 abierto desde las 14:00 (la tienda abre a esa hora).
 
 ### 5. Tarifas de delivery por producto
 

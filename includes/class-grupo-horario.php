@@ -206,6 +206,12 @@ class WCEP_Grupo_Horario {
             if ($corrida['cierre']) {
                 $aviso = WCEP_Dias_Cerrados::aviso($corrida['cierre'], $fecha, $ahora);
             }
+
+            // Día que abre tarde: el retiro no se promete antes de que abran.
+            if ($corrida['abre'] !== null && $corrida['abre'] > WCEP_Horarios::a_minutos($regla['hora'])) {
+                $regla['hora'] = sprintf('%02d:%02d', intdiv($corrida['abre'], 60), $corrida['abre'] % 60);
+                $aviso         = $aviso ?: WCEP_Dias_Cerrados::aviso($corrida['parcial'], $fecha, $ahora);
+            }
         }
 
         $texto = WCEP_Horarios::texto_con_fecha($regla, $fecha, $ahora);

@@ -232,7 +232,7 @@ class WCEP_Horarios {
             $aviso = '';
 
             if ($ajustar) {
-                $ajuste = $ajustar($fecha);
+                $ajuste = $ajustar($fecha, self::a_minutos($fila['inicio'] ?? ''));
                 if ($ajuste['fecha'] != $fecha) {
                     $corrida = true;
                 }
