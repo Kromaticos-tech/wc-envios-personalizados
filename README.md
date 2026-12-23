@@ -147,6 +147,9 @@ fecha o un rango (calendario), los tipos de envío a los que aplica (Pick-up, De
   quedan iguales se muestra una sola.
 - **Abre a las (opcional)**: para días que abren tarde. Ese día solo se corren las franjas de
   delivery que empiezan antes de esa hora, y el retiro se promete desde esa hora como mínimo.
+- **Envíos hasta las (opcional, 1.19.2)**: para días que cierran temprano o se quiere margen. Ese
+  día las franjas de delivery que empiezan a esa hora o después se corren al siguiente día abierto.
+  El retiro no cambia. Mensaje predeterminado: "El {desde} los envíos son solo hasta las {cierra}."
 - Zoom y los métodos sin fecha no cambian.
 - Cuando un cierre mueve la fecha, el checkout muestra el aviso (mensaje propio del cierre o el
   mensaje general, con `{fecha}`), y el pedido guarda la fecha ya corrida.

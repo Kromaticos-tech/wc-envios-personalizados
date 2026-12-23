@@ -121,6 +121,11 @@ class WCEP_Dias_Cerrados {
         return __('El {desde} la tienda abre a partir de las {abre}.', 'wc-envios-personalizados');
     }
 
+    // Para los días que cierran temprano ("Cierra a las…"). {desde} = el día, {cierra} = la hora.
+    public static function mensaje_cierra_predeterminado() {
+        return __('El {desde} los envíos son solo hasta las {cierra}.', 'wc-envios-personalizados');
+    }
+
     public static function mensaje_general() {
         $guardado = trim((string) get_option(self::OPCION_MENSAJE, ''));
 
@@ -174,7 +179,15 @@ class WCEP_Dias_Cerrados {
             // Vacío = cerrado todo el día. Con hora = ese día se abre a esa hora: solo se corre lo
             // que empiece antes.
             'abre'    => self::hora_valida($cierre['abre'] ?? ''),
+            // Con hora = ese día los horarios de delivery que empiezan a esa hora o después se corren
+            // al siguiente día abierto (margen antes de cerrar). No cambia el retiro.
+            'cierra'  => self::hora_valida($cierre['cierra'] ?? ''),
         ];
+    }
+
+    // ¿Es un día que abre aunque sea un rato ("Abre a las…" o "Cierra a las…")?
+    public static function es_parcial(array $cierre) {
+        return $cierre['abre'] !== '' || ($cierre['cierra'] ?? '') !== '';
     }
 
     // "HH:MM" o ''.
@@ -219,7 +232,7 @@ class WCEP_Dias_Cerrados {
         // Si un cierre de todo el día y uno parcial se pisan, gana el de todo el día.
         foreach ($cierres ?? self::cierres() as $cierre) {
             if (self::aplica($cierre, $dia, $metodo_slug, $sede_id)) {
-                if ($cierre['abre'] === '') {
+                if (!self::es_parcial($cierre)) {
                     return $cierre;
                 }
                 $parcial = $parcial ?: $cierre;
@@ -258,12 +271,16 @@ class WCEP_Dias_Cerrados {
                 break;
             }
 
-            if ($cierre['abre'] !== '') {
-                $abre_minutos = WCEP_Horarios::a_minutos($cierre['abre']);
+            if (self::es_parcial($cierre)) {
+                $abre_minutos = $cierre['abre'] !== '' ? WCEP_Horarios::a_minutos($cierre['abre']) : 0;
+                $cierra       = (string) ($cierre['cierra'] ?? '');
+                $abierto      = $minutos === null
+                    || ((int) $minutos >= $abre_minutos
+                        && ($cierra === '' || (int) $minutos < WCEP_Horarios::a_minutos($cierra)));
 
-                if ($minutos === null || (int) $minutos >= $abre_minutos) {
-                    $abre    = $abre_minutos;
-                    $parcial = $cierre;
+                if ($abierto) {
+                    $abre    = $cierre['abre'] !== '' ? $abre_minutos : null;
+                    $parcial = $cierre['abre'] !== '' ? $cierre : null;
                     break;
                 }
             }
@@ -282,11 +299,18 @@ class WCEP_Dias_Cerrados {
         if (trim($cierre['mensaje']) !== '') {
             $plantilla = $cierre['mensaje'];
         } else {
-            $plantilla = $cierre['abre'] !== '' ? self::mensaje_parcial_predeterminado() : self::mensaje_general();
+            if ($cierre['abre'] !== '') {
+                $plantilla = self::mensaje_parcial_predeterminado();
+            } elseif (($cierre['cierra'] ?? '') !== '') {
+                $plantilla = self::mensaje_cierra_predeterminado();
+            } else {
+                $plantilla = self::mensaje_general();
+            }
         }
 
         return strtr($plantilla, [
             '{abre}'  => WCEP_Horarios::formatear_hora($cierre['abre']),
+            '{cierra}' => ($cierre['cierra'] ?? '') !== '' ? WCEP_Horarios::formatear_hora($cierre['cierra']) : '',
             '{fecha}' => WCEP_Horarios::etiqueta_fecha($fecha, $ahora, false),
             '{desde}' => WCEP_Horarios::etiqueta_fecha(new DateTimeImmutable($cierre['desde'], WCEP_Horarios::zona()), $ahora, false),
             '{hasta}' => WCEP_Horarios::etiqueta_fecha(new DateTimeImmutable($cierre['hasta'], WCEP_Horarios::zona()), $ahora, false),
@@ -405,6 +429,7 @@ class WCEP_Dias_Cerrados {
                         'sedes'   => $sedes,
                         'mensaje' => sanitize_text_field(wp_unslash($_POST['mensaje'] ?? '')),
                         'abre'    => self::hora_valida(wp_unslash($_POST['abre'] ?? '')),
+                        'cierra'  => self::hora_valida(wp_unslash($_POST['cierra'] ?? '')),
                     ];
                 }
             }
@@ -479,10 +504,16 @@ class WCEP_Dias_Cerrados {
                     $desde  = WCEP_Horarios::etiqueta_fecha(new DateTimeImmutable($cierre['desde'], WCEP_Horarios::zona()), $ahora, false);
                     $hasta  = WCEP_Horarios::etiqueta_fecha(new DateTimeImmutable($cierre['hasta'], WCEP_Horarios::zona()), $ahora, false);
                     $fecha  = $cierre['desde'] === $cierre['hasta'] ? $desde : $desde . ' → ' . $hasta;
-                    $horario = $cierre['abre'] !== ''
+                    $partes = [];
+                    if ($cierre['abre'] !== '') {
                         // translators: %s es la hora de apertura, ej. "2:00 pm".
-                        ? sprintf(__('Abre a las %s', 'wc-envios-personalizados'), WCEP_Horarios::formatear_hora($cierre['abre']))
-                        : __('Cerrado todo el día', 'wc-envios-personalizados');
+                        $partes[] = sprintf(__('Abre a las %s', 'wc-envios-personalizados'), WCEP_Horarios::formatear_hora($cierre['abre']));
+                    }
+                    if ($cierre['cierra'] !== '') {
+                        // translators: %s es la hora tope de los envíos, ej. "3:00 pm".
+                        $partes[] = sprintf(__('Envíos hasta las %s', 'wc-envios-personalizados'), WCEP_Horarios::formatear_hora($cierre['cierra']));
+                    }
+                    $horario = $partes ? implode(' · ', $partes) : __('Cerrado todo el día', 'wc-envios-personalizados');
                     $nombres = array_map(function ($slug) use ($nombres_metodo) {
                         return $nombres_metodo[$slug] ?? $slug;
                     }, $cierre['metodos']);
@@ -531,6 +562,13 @@ class WCEP_Dias_Cerrados {
                         </td>
                     </tr>
                     <tr>
+                        <th><?php esc_html_e('Envíos hasta las (opcional)', 'wc-envios-personalizados'); ?></th>
+                        <td>
+                            <input type="time" name="cierra">
+                            <p class="description"><?php esc_html_e('Para días que cierran temprano. Con hora (ej. 15:00): ese día los horarios de delivery que empiezan a esa hora o después pasan al siguiente día abierto. El retiro no cambia. Si se llena esta o la de arriba, el día no cuenta como cerrado todo el día.', 'wc-envios-personalizados'); ?></p>
+                        </td>
+                    </tr>
+                    <tr>
                         <th><?php esc_html_e('Tipo de envío', 'wc-envios-personalizados'); ?></th>
                         <td>
                             <?php foreach ($metodos as $termino) : ?>
@@ -556,7 +594,7 @@ class WCEP_Dias_Cerrados {
                         <th><?php esc_html_e('Mensaje (opcional)', 'wc-envios-personalizados'); ?></th>
                         <td>
                             <input type="text" name="mensaje" class="large-text" placeholder="<?php echo esc_attr(self::mensaje_general()); ?>">
-                            <p class="description"><?php esc_html_e('Se muestra en el checkout cuando este cierre corrió la fecha. Vacío = mensaje general. {fecha} = nueva fecha, {desde} y {hasta} = fechas del cierre, {abre} = hora de apertura.', 'wc-envios-personalizados'); ?></p>
+                            <p class="description"><?php esc_html_e('Se muestra en el checkout cuando este cierre corrió la fecha. Vacío = mensaje general. {fecha} = nueva fecha, {desde} y {hasta} = fechas del cierre, {abre} = hora de apertura, {cierra} = hora tope de envíos.', 'wc-envios-personalizados'); ?></p>
                         </td>
                     </tr>
                 </table>
