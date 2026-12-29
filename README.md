@@ -30,6 +30,10 @@ Desarrollado por [Kromaticos](https://kromaticos.com) para BECO.
   factura PDF y los plugins de etiquetas sin integraciones extra.
 - **Estado "Pedido listo" y aviso de retiro**: al marcar un pedido de Pickup como listo, el cliente
   recibe un correo con la sede donde lo espera su compra.
+- **Mapa de entrega** (desde 1.20.0): en Delivery el campo «Dirección» sugiere direcciones y el
+  cliente confirma el punto exacto con un pin. El pedido guarda la ubicación y el admin ve un
+  enlace a Google Maps y un mapa chico. Se enciende en **Sedes de envío → Mapa de entrega** y
+  arranca en modo «solo administradores».
 - **Importador CSV** de sedes, pensado para catálogos de transportistas con cientos de oficinas.
 
 ## Requisitos
@@ -302,3 +306,23 @@ Para comprobar un ZIP ya armado:
 python -c "import zipfile; z=zipfile.ZipFile('wc-envios-personalizados.zip'); print(sorted(set(hex(i.external_attr) for i in z.infolist())))"
 # Tiene que imprimir ['0x81b60000'].  Si imprime ['0x0'], el ZIP no sirve.
 ```
+
+### Mapa de entrega
+
+**Sedes de envío → Mapa de entrega**. Aplica a los métodos con «Pide dirección de entrega».
+
+| Ajuste | Para qué sirve |
+|---|---|
+| Encendido | Apaga todo de una vez |
+| Solo administradores (prueba) | Mientras esté marcado, los clientes compran como siempre: ni mapa, ni pin, ni referencia obligatoria |
+| Centro del mapa | Dónde arranca cuando el cliente no tiene dirección |
+| Zona de Delivery | Rectángulo (norte, sur, este, oeste). El buscador solo sugiere dentro; un pin fuera muestra el aviso y marca el pedido, pero no bloquea la compra |
+| Aviso fuera de zona | Texto que ve el cliente |
+| Clave de Google Maps | Guardada para cuando se conecte ese proveedor; hoy no se usa |
+
+Con el mapa visible, para pagar con Delivery hacen falta el pin confirmado y el punto de referencia.
+El pedido guarda `_wcep_entrega_lat`, `_wcep_entrega_lng` y `_wcep_entrega_fuera_zona`.
+
+Proveedor actual: teselas de OpenStreetMap y buscador Photon (komoot), sin cuenta ni clave. Leaflet
+se carga desde unpkg con integridad (SRI). El proveedor está aislado en `geocoder` dentro de
+`assets/js/mapa-entrega.js`.

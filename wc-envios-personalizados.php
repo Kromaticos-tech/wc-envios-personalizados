@@ -2,7 +2,7 @@
 /**
  * Plugin Name: WC Envíos Personalizados
  * Description: Selector de método de envío en tarjetas (Pickup / Delivery / Zoom) para el checkout de WooCommerce, usando el CPT "tiendas" como fuente de sedes.
- * Version: 1.19.2
+ * Version: 1.20.0
  * Author: Kromaticos
  * Author URI: https://kromaticos.com
  * Text Domain: wc-envios-personalizados
@@ -14,7 +14,7 @@ if (!defined('ABSPATH')) exit;
 
 define('WCEP_PATH', plugin_dir_path(__FILE__));
 define('WCEP_URL', plugin_dir_url(__FILE__));
-define('WCEP_VERSION', '1.19.2');
+define('WCEP_VERSION', '1.20.0');
 
 require_once WCEP_PATH . 'includes/class-activator.php';
 require_once WCEP_PATH . 'includes/class-deactivator.php';
@@ -45,6 +45,7 @@ function wcep_bootstrap() {
     require_once WCEP_PATH . 'includes/class-ajax.php';
     require_once WCEP_PATH . 'includes/class-checkout.php';
     require_once WCEP_PATH . 'includes/class-datos-entrega.php';
+    require_once WCEP_PATH . 'includes/class-mapa-entrega.php';
     require_once WCEP_PATH . 'includes/class-tarifas-producto.php';
     require_once WCEP_PATH . 'includes/class-shipping.php';
     require_once WCEP_PATH . 'includes/class-pedido-listo.php';
@@ -61,6 +62,7 @@ function wcep_bootstrap() {
     WCEP_Ajax::init();
     WCEP_Checkout::init();
     WCEP_Datos_Entrega::init();
+    WCEP_Mapa_Entrega::init();
     WCEP_Tarifas_Producto::init();
     WCEP_Shipping::init();
     WCEP_Pedido_Listo::init();
