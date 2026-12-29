@@ -208,6 +208,13 @@
     color: #dc2626;
 }
 
+/* El tema agranda los enlaces: la atribución del mapa tiene que quedar chica. */
+.wcep-mapa-lienzo .leaflet-control-attribution,
+.wcep-mapa-lienzo .leaflet-control-attribution a {
+    font-size: 10px !important;
+    line-height: 1.4 !important;
+}
+
 @media (max-width: 767px) {
     .wcep-mapa-lienzo {
         height: 240px;

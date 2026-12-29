@@ -25,6 +25,7 @@ jQuery(function ($) {
 
     const CLAVE_MEMORIA = 'wcepMapaEntrega';
     const ZOOM_CIUDAD = 12;
+    const ZOOM_BARRIO = 15;
     const ZOOM_CALLE = 17;
 
     /* ---------- Proveedor ---------- */
@@ -153,6 +154,7 @@ jQuery(function ($) {
         $confirmar.prop('hidden', confirmada).prop('disabled', !posicion);
         $ok.prop('hidden', !confirmada);
         $bloque.toggleClass('wcep-mapa--confirmada', confirmada);
+        $bloque.find('.wcep-mapa-ayuda').text(posicion ? t.ayuda : (t.ayudaSinPin || t.ayuda));
 
         const fuera = !!posicion && !dentroDeZona(posicion[0], posicion[1]);
         $aviso.text(fuera ? t.fueraZona : '').prop('hidden', !fuera);
@@ -257,11 +259,31 @@ jQuery(function ($) {
             return;
         }
 
-        geocoder.buscar(texto).then(function (resultados) {
-            if (resultados.length && !posicion) {
-                ubicar(resultados[0].lat, resultados[0].lng);
+        // Una dirección escrita a mano ("Los Palos Grandes, novena transversal, entre…") rara vez
+        // se encuentra entera. Si falla, se prueba solo con el primer tramo, que suele ser la
+        // urbanización: el pin queda en la zona y el cliente lo afina.
+        const intentos = [texto];
+        const primerTramo = $.trim(texto.split(',')[0]);
+        if (primerTramo.length >= 5 && primerTramo !== texto) {
+            intentos.push(primerTramo);
+        }
+
+        (function probar(indice) {
+            if (indice >= intentos.length || posicion) {
+                return;
             }
-        }).catch(function () { /* sin red: arranca en el centro */ });
+
+            geocoder.buscar(intentos[indice]).then(function (resultados) {
+                if (posicion) {
+                    return;
+                }
+                if (resultados.length) {
+                    ubicar(resultados[0].lat, resultados[0].lng, { zoom: indice === 0 ? ZOOM_CALLE : ZOOM_BARRIO });
+                } else {
+                    probar(indice + 1);
+                }
+            }).catch(function () { /* sin red: arranca en el centro */ });
+        })(0);
     }
 
     /* ---------- Buscador ---------- */

@@ -138,6 +138,7 @@ class WCEP_Mapa_Entrega {
             'textos'    => [
                 'buscar'          => __('Escribe tu dirección y elige una sugerencia', 'wc-envios-personalizados'),
                 'ayuda'           => __('Mueve el pin hasta el punto exacto de entrega y confirma.', 'wc-envios-personalizados'),
+                'ayudaSinPin'     => __('Busca tu dirección arriba o toca el mapa para colocar el pin en el punto de entrega.', 'wc-envios-personalizados'),
                 'miUbicacion'     => __('Usar mi ubicación actual', 'wc-envios-personalizados'),
                 'buscando'        => __('Buscando tu ubicación…', 'wc-envios-personalizados'),
                 'sinPermiso'      => __('No pudimos obtener tu ubicación. Revisa el permiso del navegador o mueve el pin a mano.', 'wc-envios-personalizados'),
