@@ -184,14 +184,19 @@ jQuery(function ($) {
         pintarEstado();
     }
 
-    // La dirección escrita por el cliente manda: solo se rellena sola si el campo está vacío.
-    function completarDireccionSiFalta(lat, lng) {
-        if ($.trim($direccion.val()) !== '') {
+    // Al mover el pin a mano, la dirección escrita por el cliente manda: solo se rellena sola si
+    // el campo está vacío. Con «Usar mi ubicación actual» (reemplazar = true) el cliente pidió
+    // otro punto, así que la dirección vieja se cambia por la de ese punto.
+    function completarDireccion(lat, lng, reemplazar) {
+        const alPedir = $direccion.val();
+
+        if (!reemplazar && $.trim(alPedir) !== '') {
             return;
         }
 
         geocoder.inverso(lat, lng).then(function (etiqueta) {
-            if (etiqueta && $.trim($direccion.val()) === '') {
+            // Si el cliente escribió mientras llegaba la respuesta, no se le pisa.
+            if (etiqueta && $direccion.val() === alPedir) {
                 $direccion.val(etiqueta).trigger('change');
             }
         }).catch(function () { /* sin red: el cliente la escribe */ });
@@ -216,12 +221,12 @@ jQuery(function ($) {
         pin.on('dragend', function () {
             const p = pin.getLatLng();
             ubicar(p.lat, p.lng, { centrar: false });
-            completarDireccionSiFalta(p.lat, p.lng);
+            completarDireccion(p.lat, p.lng);
         });
 
         mapa.on('click', function (evento) {
             ubicar(evento.latlng.lat, evento.latlng.lng, { centrar: false });
-            completarDireccionSiFalta(evento.latlng.lat, evento.latlng.lng);
+            completarDireccion(evento.latlng.lat, evento.latlng.lng);
         });
     }
 
@@ -392,7 +397,7 @@ jQuery(function ($) {
             $texto.text(t.miUbicacion);
             $error.prop('hidden', true);
             ubicar(respuesta.coords.latitude, respuesta.coords.longitude);
-            completarDireccionSiFalta(respuesta.coords.latitude, respuesta.coords.longitude);
+            completarDireccion(respuesta.coords.latitude, respuesta.coords.longitude, true);
         }, function () {
             $gps.prop('disabled', false);
             $texto.text(t.miUbicacion);
